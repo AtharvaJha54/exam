@@ -1,0 +1,230 @@
+import matplotlib.pyplot as plt
+from matplotlib.patches import Circle, FancyArrowPatch
+
+
+class Node:
+
+  def __init__(self, name, children=None, value=None):
+    self.name = name
+    self.children = children or []
+    self.value = value
+
+
+H = Node("H", value=10)
+I = Node("I", value=9)
+J = Node("J", value=14)
+K = Node("K", value=18)
+L = Node("L", value=5)
+M = Node("M", value=4)
+N = Node("N", value=50)
+O = Node("O", value=3)
+
+D = Node("D", children=[H, I])
+E = Node("E", children=[J, K])
+F = Node("F", children=[L, M])
+G = Node("G", children=[N, O])
+
+B = Node("B", children=[D, E])
+C = Node("C", children=[F, G])
+
+A = Node("A", children=[B, C])
+
+visited_edges = []
+pruned_edges = []
+node_info = {}
+
+
+def alpha_beta(node, depth, alpha, beta, maximizing):
+  if depth == 0 or node.value is not None:
+    return node.value
+
+  children = node.children
+
+  if maximizing:
+    best_value = float("-inf")
+    for i, child in enumerate(children):
+      visited_edges.append((node.name, child.name))
+      value = alpha_beta(child, depth - 1, alpha, beta, False)
+      best_value = max(best_value, value)
+      alpha = max(alpha, best_value)
+
+      if alpha >= beta:
+        for remaining_child in children[i + 1 :]:
+          pruned_edges.append((node.name, remaining_child.name))
+        break
+
+    node_info[node.name] = {
+        "type": "MAX",
+        "value": best_value,
+        "alpha": alpha,
+        "beta": beta,
+    }
+    return best_value
+
+  else:
+    best_value = float("inf")
+    for i, child in enumerate(children):
+      visited_edges.append((node.name, child.name))
+      value = alpha_beta(child, depth - 1, alpha, beta, True)
+      best_value = min(best_value, value)
+      beta = min(beta, best_value)
+
+      if alpha >= beta:
+        for remaining_child in children[i + 1 :]:
+          pruned_edges.append((node.name, remaining_child.name))
+        break
+
+    node_info[node.name] = {
+        "type": "MIN",
+        "value": best_value,
+        "alpha": alpha,
+        "beta": beta,
+    }
+    return best_value
+
+
+best_value = alpha_beta(A, 3, float("-inf"), float("inf"), True)
+print("Optimal Value =", best_value)
+
+positions = {
+    "A": (0, 2.5),
+    "B": (-2.2, 1.5),
+    "C": (2.2, 1.5),
+    "D": (-3.3, 0.5),
+    "E": (-1.1, 0.5),
+    "F": (1.1, 0.5),
+    "G": (3.3, 0.5),
+    "H": (-3.85, -0.7),
+    "I": (-2.75, -0.7),
+    "J": (-1.65, -0.7),
+    "K": (-0.55, -0.7),
+    "L": (0.55, -0.7),
+    "M": (1.65, -0.7),
+    "N": (2.75, -0.7),
+    "O": (3.85, -0.7),
+}
+
+leaf_values = {
+    "H": 10,
+    "I": 9,
+    "J": 14,
+    "K": 18,
+    "L": 5,
+    "M": 4,
+    "N": 50,
+    "O": 3,
+}
+
+node_types = {
+    "A": "MAX",
+    "B": "MIN",
+    "C": "MIN",
+    "D": "MAX",
+    "E": "MAX",
+    "F": "MAX",
+    "G": "MAX",
+}
+
+fig, ax = plt.subplots(figsize=(14, 8))
+
+all_edges = [
+    ("A", "B"),
+    ("A", "C"),
+    ("B", "D"),
+    ("B", "E"),
+    ("C", "F"),
+    ("C", "G"),
+    ("D", "H"),
+    ("D", "I"),
+    ("E", "J"),
+    ("E", "K"),
+    ("F", "L"),
+    ("F", "M"),
+    ("G", "N"),
+    ("G", "O"),
+]
+
+for parent, child in all_edges:
+  x1, y1 = positions[parent]
+  x2, y2 = positions[child]
+
+  if (parent, child) in pruned_edges:
+    edge_color = "red"
+    edge_width = 3
+    edge_style = "--"
+  elif (parent, child) in visited_edges:
+    edge_color = "green"
+    edge_width = 3
+    edge_style = "-"
+  else:
+    edge_color = "gray"
+    edge_width = 2
+    edge_style = "--"
+
+  ax.add_patch(
+      FancyArrowPatch(
+          (x1, y1 - 0.12),
+          (x2, y2 + 0.12),
+          arrowstyle="-",
+          linewidth=edge_width,
+          linestyle=edge_style,
+          color=edge_color,
+      )
+  )
+
+for name, (x, y) in positions.items():
+  if name in node_info:
+    info = node_info[name]
+    label = f"{name}\n{info['type']}\nValue = {info['value']}\n"
+    if info["type"] == "MAX":
+      label += f"α = {info['alpha']}"
+    else:
+      label += f"β = {info['beta']}"
+  elif name in leaf_values:
+    label = f"{name}\nValue = {leaf_values[name]}"
+  else:
+    label = f"{name}\n{node_types[name]}\nNot Visited"
+
+  if any(child == name for _, child in pruned_edges):
+    face_color = "mistyrose"
+    edge_color = "red"
+  elif name not in node_info and name not in leaf_values:
+    face_color = "whitesmoke"
+    edge_color = "gray"
+  else:
+    face_color = "lightblue"
+    edge_color = "black"
+
+  circle = Circle(
+      (x, y), 0.38, facecolor=face_color, edgecolor=edge_color, linewidth=2
+  )
+  ax.add_patch(circle)
+  ax.text(x, y, label, ha="center", va="center", fontsize=8.5)
+
+for parent, child in pruned_edges:
+  x, y = positions[child]
+  ax.text(
+      x,
+      y - 0.55,
+      "PRUNED",
+      color="red",
+      fontsize=9,
+      fontweight="bold",
+      ha="center",
+  )
+
+ax.set_title(
+    f"Alpha-Beta Pruning\nOptimal Value = {best_value}",
+    fontsize=16,
+    fontweight="bold",
+)
+
+ax.text(-4.5, 2.7, "Green = Visited    Red dashed = Pruned", fontsize=11)
+ax.set_xlim(-4.7, 4.7)
+ax.set_ylim(-1.6, 3.1)
+ax.set_aspect("equal")
+ax.axis("off")
+
+plt.tight_layout()
+plt.show()
+print("Atharva Jha 1WN24CS054")
