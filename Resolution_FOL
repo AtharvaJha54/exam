@@ -1,0 +1,59 @@
+def unify(a1, a2):
+    subs = {}
+    for x, y in zip(a1, a2):
+        x, y = subs.get(x, x), subs.get(y, y)
+        if x == y: continue
+        elif len(x) == 1 and x.islower(): subs[x] = y
+        elif len(y) == 1 and y.islower(): subs[y] = x
+        else: return None
+    return subs
+
+def resolve(c1, c2):
+    for p1, a1 in c1:
+        for p2, a2 in c2:
+            if p1 == "~" + p2 or p2 == "~" + p1:
+                subs = unify(a1, a2)
+                if subs is not None:
+                    rem = [l for l in c1 if l != (p1, a1)] + [l for l in c2 if l != (p2, a2)]
+                    return tuple((p, tuple(subs.get(v, v) for v in a)) for p, a in rem), subs
+    return None, None
+
+def prove(kb, query):
+    clauses = [tuple(c) for c in kb] + [(query,)]
+    tree = {c: None for c in clauses}
+    while True:
+        new = []
+        for i in range(len(clauses)):
+            for j in range(i + 1, len(clauses)):
+                res, subs = resolve(clauses[i], clauses[j])
+                if res is not None and res not in tree:
+                    tree[res] = (clauses[i], clauses[j], subs)
+                    new.append(res)
+                    if not res:
+                        show(res, tree)
+                        return True
+        if not new: return False
+        clauses.extend(new)
+
+def show(c, tree):
+    if tree[c]:
+        p1, p2, subs = tree[c]
+        show(p1, tree)
+        show(p2, tree)
+        fmt = lambda cl: " V ".join(f"{p}({', '.join(a)})" for p, a in cl) or "{ }"
+        print(f"{fmt(p1)}  +  {fmt(p2)}  =>  {fmt(c)}   {subs}")
+
+kb = [
+    [("~food", ("x",)), ("likes", ("John", "x"))],
+    [("food", ("Apple",))],
+    [("food", ("vegetables",))],
+    [("~eats", ("y", "z")), ("killed", ("y",)), ("food", ("z",))],
+    [("eats", ("Anil", "Peanuts"))],
+    [("alive", ("Anil",))],
+    [("~eats", ("Anil", "w")), ("eats", ("Harry", "w"))],
+    [("killed", ("g",)), ("alive", ("g",))],
+    [("~alive", ("k",)), ("~killed", ("k",))]
+]
+
+print("Proved:", prove(kb, ("~likes", ("John", "Peanuts"))))
+print("Atharva Jha 1WN24CS054")
