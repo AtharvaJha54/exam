@@ -1,0 +1,53 @@
+import math
+import random
+
+
+def cost(state):
+    attacks = 0
+    for c1 in range(8):
+        for c2 in range(c1 + 1, 8):
+            if state[c1] == state[c2] or abs(state[c1] - state[c2]) == abs(
+                c1 - c2
+            ):
+                attacks += 1
+    return attacks
+
+
+def print_board(state):
+    for row in range(8):
+        line = ""
+        for col in range(8):
+            if state[col] == row:
+                line += "Q "
+            else:
+                line += ". "
+        print(line)
+
+
+def simulated_annealing():
+    initial = [random.randint(0, 7) for _ in range(8)]
+    current = initial.copy()
+    T = 100.0
+    while T > 0.001:
+        if cost(current) == 0:
+            break
+        next_state = current.copy()
+        col = random.randint(0, 7)
+        next_state[col] = random.randint(0, 7)
+        delta_E = cost(current) - cost(next_state)
+        if delta_E > 0:
+            current = next_state
+        else:
+            if random.random() < math.exp(delta_E / T):
+                current = next_state
+        T = T * 0.99
+    return initial, current
+
+
+initial, final = simulated_annealing()
+print("Initial Board (Attacks:", cost(initial), ")")
+print_board(initial)
+print("Final Board (Attacks:", cost(final), ")")
+print_board(final)
+print("Atharva Jha")
+print("1WN24CS054")
